@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    container_name: dbc-postgres
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Tirane}
+      POSTGRES_DB: ${POSTGRES_DB:-school_clubs}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256 --encoding=UTF8"
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth_user}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is required}
+      ROUTE_DB_USER: ${ROUTE_DB_USER:-route_user}
+      ROUTE_DB_PASSWORD: ${ROUTE_DB_PASSWORD:?ROUTE_DB_PASSWORD is required}
+      CLUB_DB_USER: ${CLUB_DB_USER:-club_user}
+      CLUB_DB_PASSWORD: ${CLUB_DB_PASSWORD:?CLUB_DB_PASSWORD is required}
+      CORE_DB_USER: ${CORE_DB_USER:-core_user}
+      CORE_DB_PASSWORD: ${CORE_DB_PASSWORD:?CORE_DB_PASSWORD is required}
+      BACKUP_DB_USER: ${BACKUP_DB_USER:-backup_reader}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?BACKUP_DB_PASSWORD is required}
+    ports:
+      - "${DB_BIND_IP:-192.168.200.44}:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/01-init-schemas-and-roles.sh:/docker-entrypoint-initdb.d/01-init-schemas-and-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "5"
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres_data:
+    name: dbc_postgres_data
